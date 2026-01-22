@@ -1,101 +1,170 @@
 # Rapid Response Team - Flutter App
 
-A beautiful, minimal onboarding screen for the Rapid Response Team emergency alert application.
+100% pixel-perfect Flutter conversion of the HTML/Tailwind CSS design.
 
-## Screenshots
+## Design Specifications
 
-The UI matches the provided design with:
-- Paw print logo in a bordered square
-- Bold "Rapid" title in black
-- "Response Team" subtitle in gray
-- Location access description
-- Black "GET STARTED" button with arrow
-- Footer with security badges
+### Colors (from Tailwind)
+| Token | Value | Usage |
+|-------|-------|-------|
+| `textBlack` | `#000000` | Primary text, logo border |
+| `graySubtitle` | `#9CA3AF` | "Response Team" text, footer |
+| `gray200` | `#E5E7EB` | Footer dot separator |
+| `gray800` | `#1F2937` | Button active state |
+| `bgWhite` | `#FFFFFF` | Background |
+
+### Typography
+| Element | Font | Size | Weight | Letter Spacing |
+|---------|------|------|--------|----------------|
+| Title "Rapid" | Inter | 40px | 800 | -0.5px |
+| Subtitle | Inter | 40px | 800 | -0.5px |
+| Description | Inter | 19px | 500 | normal |
+| Button | Inter | 14px | 700 | 0.2em (2.8px) |
+| Footer | JetBrains Mono | 10px | 400 | 0.15em (1.5px) |
+
+### Spacing (Tailwind rem → px)
+| Class | Pixels |
+|-------|--------|
+| `px-8` | 32px |
+| `pt-16` | 64px |
+| `pb-4` | 16px |
+| `pb-8` | 32px |
+| `mb-8` | 32px |
+| `mb-10` | 40px |
+| `space-y-6` | 24px |
+| `gap-3` | 12px |
+| `w-12/h-12` | 48px |
+| `w-16/h-16` | 64px |
+| `max-w-md` | 448px |
+| `max-w-[320px]` | 320px |
 
 ## Project Structure
 
 ```
 lib/
-├── main.dart                 # App entry point (uses google_fonts)
-├── main_standalone.dart      # Standalone version (no external deps)
+├── main.dart                 # Entry point (uses google_fonts)
+├── main_standalone.dart      # Single-file version (no deps)
 ├── screens/
-│   └── welcome_screen.dart   # Main welcome/onboarding screen
+│   └── welcome_screen.dart   # Welcome screen widget
 ├── widgets/
-│   ├── custom_button.dart    # Reusable button component
+│   ├── custom_button.dart    # Reusable button
 │   └── logo_widget.dart      # Logo component
 └── theme/
-    └── app_theme.dart        # App colors and text styles
+    └── app_theme.dart        # Design tokens & theme
 ```
 
 ## Quick Start
 
-### Option 1: With Google Fonts (Recommended)
+### Option 1: With Google Fonts
 
-1. Make sure you have Flutter installed
-2. Run `flutter pub get`
-3. Run `flutter run`
+```bash
+cd flutter_app
+flutter pub get
+flutter run
+```
 
-### Option 2: Standalone (No External Dependencies)
+### Option 2: Standalone (Zero Dependencies)
 
-Copy the contents of `lib/main_standalone.dart` to your `main.dart` and update `pubspec.yaml`:
+Copy `lib/main_standalone.dart` contents to your `main.dart`.
 
+Update `pubspec.yaml`:
 ```yaml
 dependencies:
   flutter:
     sdk: flutter
 ```
 
-## Dependencies
+**Note:** The standalone version uses system fonts. For exact font matching, 
+download Inter and JetBrains Mono fonts and add them to your assets.
 
-- `google_fonts: ^6.1.0` - For Inter font family (optional)
-- `cupertino_icons: ^1.0.6` - iOS style icons
+## Adding Custom Fonts (Optional)
 
-## Customization
+1. Download fonts:
+   - [Inter](https://fonts.google.com/specimen/Inter)
+   - [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono)
 
-### Colors
-
-Edit `lib/theme/app_theme.dart`:
-
-```dart
-static const Color primaryBlack = Color(0xFF000000);
-static const Color primaryGray = Color(0xFF6B7280);
-static const Color textDark = Color(0xFF374151);
-static const Color textLight = Color(0xFF9CA3AF);
+2. Add to `pubspec.yaml`:
+```yaml
+flutter:
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
 ```
 
-### Fonts
+## Location Permission Setup
 
-The app uses Inter font via Google Fonts. To use a different font:
+To add actual location functionality:
 
-```dart
-// In app_theme.dart
-static TextStyle get headingPrimary => GoogleFonts.poppins(
-  // ... your styles
-);
-```
-
-## Adding Location Permission
-
-To actually request location permissions, add these packages:
-
+### 1. Add dependencies
 ```yaml
 dependencies:
   geolocator: ^10.1.0
   permission_handler: ^11.1.0
 ```
 
-Then in `_handleGetStarted`:
+### 2. Android (`android/app/src/main/AndroidManifest.xml`)
+```xml
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+```
 
+### 3. iOS (`ios/Runner/Info.plist`)
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Grant location access to see alerts in your district</string>
+<key>NSLocationAlwaysUsageDescription</key>
+<string>Grant location access to ensure help reaches you quickly</string>
+```
+
+### 4. Implementation
 ```dart
 import 'package:geolocator/geolocator.dart';
 
-Future<void> _requestLocationPermission() async {
+Future<void> requestLocationPermission() async {
   LocationPermission permission = await Geolocator.checkPermission();
+  
   if (permission == LocationPermission.denied) {
     permission = await Geolocator.requestPermission();
   }
+  
+  if (permission == LocationPermission.deniedForever) {
+    // Handle permanently denied
+    return;
+  }
+  
+  // Permission granted - get location
+  Position position = await Geolocator.getCurrentPosition();
+  print('Location: ${position.latitude}, ${position.longitude}');
 }
 ```
+
+## HTML to Flutter Mapping
+
+| HTML/Tailwind | Flutter |
+|---------------|---------|
+| `<div class="flex flex-col">` | `Column()` |
+| `<div class="flex-grow">` | `Expanded()` |
+| `mt-auto` | `Spacer()` |
+| `w-full` | `width: double.infinity` |
+| `h-16` | `height: 64` |
+| `border border-black` | `Border.all(color: Colors.black, width: 1)` |
+| `bg-white/20` | `Colors.white.withOpacity(0.2)` |
+| `text-[40px]` | `fontSize: 40` |
+| `font-extrabold` | `fontWeight: FontWeight.w800` |
+| `leading-[1.1]` | `height: 1.1` |
+| `tracking-tight` | `letterSpacing: -0.5` |
+| `tracking-[0.2em]` | `letterSpacing: fontSize * 0.2` |
 
 ## License
 
